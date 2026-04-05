@@ -10,19 +10,19 @@ function installer_write_config(array $config): void
 {
     $content = "<?php\n\nreturn " . var_export($config, true) . ";\n";
     if (file_put_contents(APP_CONFIG_FILE, $content) === false) {
-        throw new RuntimeException('Unable to write generated config file.');
+        throw new RuntimeException('Unable to write generated config file. Please check write permission on the config directory.');
     }
 }
 
 function installer_check_environment(): array
 {
     return [
-        'php' => version_compare(PHP_VERSION, '8.0.0', '>='),
-        'pdo' => extension_loaded('pdo'),
-        'pdo_mysql' => extension_loaded('pdo_mysql'),
-        'fileinfo' => extension_loaded('fileinfo'),
-        'uploads' => is_writable(APP_ROOT . '/assets/uploads') || (!file_exists(APP_ROOT . '/assets/uploads') && is_writable(APP_ROOT . '/assets')),
-        'config' => is_writable(dirname(APP_CONFIG_FILE)),
+        'php_8_or_higher' => version_compare(PHP_VERSION, '8.0.0', '>='),
+        'pdo_extension' => extension_loaded('pdo'),
+        'pdo_mysql_extension' => extension_loaded('pdo_mysql'),
+        'fileinfo_extension' => extension_loaded('fileinfo'),
+        'assets_uploads_writable' => is_writable(APP_ROOT . '/assets/uploads') || (!file_exists(APP_ROOT . '/assets/uploads') && is_writable(APP_ROOT . '/assets')),
+        'config_directory_writable' => is_writable(dirname(APP_CONFIG_FILE)),
     ];
 }
 
@@ -66,6 +66,7 @@ function installer_execute_schema(array $setup): void
 
 $environment = installer_check_environment();
 $error = null;
+$successPreview = false;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $required = [
@@ -81,14 +82,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     foreach ($environment as $check => $passed) {
         if (!$passed) {
-            $error = 'Environment check failed for: ' . $check;
+            $error = 'Environment check failed for: ' . str_replace('_', ' ', $check);
             break;
         }
     }
 
     foreach ($required as $field => $value) {
         if ($error === null && $value === '') {
-            $error = 'Please fill in all required fields. Missing: ' . $field;
+            $error = 'Please fill in all required fields. Missing: ' . str_replace('_', ' ', $field);
         }
     }
 
@@ -113,7 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $targetName = 'project-logo.' . $extension;
                 $targetPath = APP_ROOT . '/assets/uploads/' . $targetName;
                 if (!move_uploaded_file($_FILES['logo_file']['tmp_name'], $targetPath)) {
-                    throw new RuntimeException('Failed to upload logo file.');
+                    throw new RuntimeException('Failed to upload logo file. Please check upload permissions.');
                 }
                 $logoPath = 'assets/uploads/' . $targetName;
             }
@@ -130,7 +131,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ];
 
             installer_execute_schema($setup);
-
             installer_write_config([
                 'installed' => true,
                 'project_name' => $required['project_name'],
@@ -151,6 +151,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = $exception->getMessage();
         }
     }
+
+    $successPreview = $error === null;
 }
 ?>
 <!DOCTYPE html>
@@ -179,7 +181,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 <div class="login-points">
                                     <div><strong>Environment Check</strong>PHP, PDO MySQL, uploads and config permissions are verified before install.</div>
                                     <div><strong>Database Setup</strong>The selected database is created and your schema is imported automatically.</div>
-                                    <div><strong>Error Handling</strong>Missing fields and runtime issues are surfaced directly in the wizard.</div>
+                                    <div><strong>Error Handling</strong>Missing fields, invalid values and runtime issues are shown directly inside the wizard.</div>
                                 </div>
                             </div>
                         </div>
@@ -191,7 +193,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 </div>
 
                                 <?php if ($error): ?>
-                                    <div class="alert alert-danger"><?= e($error) ?></div>
+                                    <div class="alert alert-danger"><i class="ri-error-warning-line me-1"></i><?= e($error) ?></div>
                                 <?php endif; ?>
 
                                 <div class="alert alert-light border mb-4">
@@ -199,7 +201,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                         <?php foreach ($environment as $label => $passed): ?>
                                             <div class="col-md-6">
                                                 <div class="d-flex align-items-center justify-content-between small">
-                                                    <span><?= e(strtoupper(str_replace('_', ' ', $label))) ?></span>
+                                                    <span><?= e(ucwords(str_replace('_', ' ', $label))) ?></span>
                                                     <span class="badge <?= $passed ? 'bg-success' : 'bg-danger' ?>"><?= $passed ? 'OK' : 'Missing' ?></span>
                                                 </div>
                                             </div>
@@ -209,32 +211,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                                 <form method="post" enctype="multipart/form-data">
                                     <div class="row g-3">
-                                        <div class="col-md-6">
-                                            <label class="form-label">Project Name *</label>
-                                            <input type="text" class="form-control" name="project_name" value="<?= e($_POST['project_name'] ?? 'ITox') ?>" required>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <label class="form-label">Project Tagline</label>
-                                            <input type="text" class="form-control" name="project_tagline" value="<?= e($_POST['project_tagline'] ?? APP_TAGLINE) ?>">
-                                        </div>
-                                        <div class="col-12">
-                                            <label class="form-label">Custom Logo</label>
-                                            <input type="file" class="form-control" name="logo_file" accept=".png,.jpg,.jpeg,.svg,.webp">
-                                        </div>
-
+                                        <div class="col-md-6"><label class="form-label">Project Name *</label><input type="text" class="form-control" name="project_name" value="<?= e($_POST['project_name'] ?? 'ITox') ?>" required></div>
+                                        <div class="col-md-6"><label class="form-label">Project Tagline</label><input type="text" class="form-control" name="project_tagline" value="<?= e($_POST['project_tagline'] ?? APP_TAGLINE) ?>"></div>
+                                        <div class="col-12"><label class="form-label">Custom Logo</label><input type="file" class="form-control" name="logo_file" accept=".png,.jpg,.jpeg,.svg,.webp"></div>
                                         <div class="col-12"><h5 class="mb-0 mt-2">Database</h5></div>
                                         <div class="col-md-6"><label class="form-label">DB Host *</label><input type="text" class="form-control" name="db_host" value="<?= e($_POST['db_host'] ?? '127.0.0.1') ?>" required></div>
                                         <div class="col-md-6"><label class="form-label">DB Port *</label><input type="text" class="form-control" name="db_port" value="<?= e($_POST['db_port'] ?? '3306') ?>" required></div>
-                                        <div class="col-md-6"><label class="form-label">DB Name *</label><input type="text" class="form-control" name="db_name" value="<?= e($_POST['db_name'] ?? 'rixzo_raw_php') ?>" required></div>
+                                        <div class="col-md-6"><label class="form-label">DB Name *</label><input type="text" class="form-control" name="db_name" value="<?= e($_POST['db_name'] ?? 'itox_raw_php') ?>" required></div>
                                         <div class="col-md-6"><label class="form-label">DB User *</label><input type="text" class="form-control" name="db_user" value="<?= e($_POST['db_user'] ?? 'root') ?>" required></div>
                                         <div class="col-12"><label class="form-label">DB Password</label><input type="password" class="form-control" name="db_pass"></div>
-
                                         <div class="col-12"><h5 class="mb-0 mt-2">Admin Account</h5></div>
                                         <div class="col-md-6"><label class="form-label">Admin Name *</label><input type="text" class="form-control" name="admin_name" value="<?= e($_POST['admin_name'] ?? 'ARG RABBI') ?>" required></div>
                                         <div class="col-md-6"><label class="form-label">Admin Email *</label><input type="email" class="form-control" name="admin_email" value="<?= e($_POST['admin_email'] ?? 'admin@example.com') ?>" required></div>
                                         <div class="col-12"><label class="form-label">Admin Password *</label><input type="password" class="form-control" name="admin_password" required></div>
                                     </div>
-
                                     <button type="submit" class="btn btn-primary mt-4"><i class="ri-settings-3-line me-1"></i>Complete Setup</button>
                                 </form>
                             </div>
@@ -246,4 +236,3 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
 </body>
 </html>
-
