@@ -39,10 +39,7 @@ body {
     display: grid;
     place-items: center;
     padding: 24px;
-    background:
-        radial-gradient(circle at top right, rgba(14, 165, 233, 0.24), transparent 26%),
-        radial-gradient(circle at bottom left, rgba(59, 130, 246, 0.22), transparent 25%),
-        linear-gradient(135deg, #dbeafe 0%, #eff6ff 45%, #f8fafc 100%);
+    background: radial-gradient(circle at top right, rgba(14, 165, 233, 0.24), transparent 26%), radial-gradient(circle at bottom left, rgba(59, 130, 246, 0.22), transparent 25%), linear-gradient(135deg, #dbeafe 0%, #eff6ff 45%, #f8fafc 100%);
 }
 
 .login-wrapper {
@@ -92,10 +89,6 @@ body {
     vertical-align: middle;
 }
 
-.theme-credit-card {
-    display: none !important;
-}
-
 .header-content-right {
     gap: 0.25rem;
 }
@@ -139,6 +132,126 @@ body {
     margin-top: 1.5rem !important;
 }
 
+.custom-brand-logo {
+    max-height: 38px;
+    width: auto;
+    object-fit: contain;
+}
+
+.w-fit-content {
+    width: fit-content;
+}
+
+.switcher-panel-body {
+    background: linear-gradient(180deg, #f8fbff 0%, #eef4ff 100%);
+}
+
+.switcher-block {
+    padding: 1rem;
+    border-radius: 1rem;
+    background: #fff;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    margin-bottom: 1rem;
+}
+
+.switcher-title {
+    margin-bottom: 0.75rem;
+}
+
+.custom-dark-mode body,
+html[data-theme-mode='dark'] body {
+    background-color: #0f172a;
+}
+
+.demo-action-box,
+.invoice-meta-box,
+.invoice-note-box {
+    padding: 1rem;
+    border-radius: 1rem;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    background: #fff;
+}
+
+.invoice-brand-logo {
+    max-height: 44px;
+    width: auto;
+}
+
+.invoice-table thead th {
+    background: #eff6ff;
+    border-color: rgba(59, 130, 246, 0.14);
+}
+
+.invoice-grand-total td {
+    font-weight: 700;
+    font-size: 1rem;
+}
+
+.invoice-demo-card {
+    overflow: hidden;
+}
+
+.invoice-sheet-standalone {
+    max-width: 900px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 2rem;
+    border-radius: 1.25rem;
+    box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
+}
+
+.invoice-print-body {
+    background: #eef4ff;
+}
+
+.invoice-print-wrapper {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+.invoice-print-toolbar {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    margin-bottom: 16px;
+}
+
+@media print {
+    body,
+    .invoice-print-body {
+        background: #fff !important;
+    }
+
+    .no-print,
+    .app-header,
+    .app-sidebar,
+    .page-header-breadcrumb,
+    .footer,
+    .scrollToTop,
+    #responsive-overlay,
+    .offcanvas,
+    .col-xl-4 {
+        display: none !important;
+    }
+
+    .main-content.app-content,
+    .invoice-print-wrapper,
+    .invoice-sheet-standalone,
+    .container-fluid,
+    .col-xl-8,
+    .card,
+    .card-body {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        background: #fff !important;
+    }
+}
+
 @media (max-width: 991.98px) {
     .login-wrapper {
         grid-template-columns: 1fr;
@@ -152,5 +265,9 @@ body {
 
     .profile-meta {
         max-width: 88px;
+    }
+
+    .invoice-print-toolbar {
+        flex-direction: column;
     }
 }
